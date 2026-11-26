@@ -1,0 +1,176 @@
+wait(0.5)
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local ba = Instance.new("ScreenGui")
+local ca = Instance.new("Frame")
+local da = Instance.new("UICorner")
+local ab = Instance.new("TextLabel")
+local bb = Instance.new("TextLabel")
+local cb = Instance.new("TextLabel")
+local eb = Instance.new("Frame")
+local fb = Instance.new("UICorner")
+
+local menu = Instance.new("Frame")
+local menuCorner = Instance.new("UICorner")
+local stopButton = Instance.new("TextButton")
+local exitButton = Instance.new("TextButton")
+
+local running = true
+local alive = true
+local startTime = tick()
+
+ba.Name = "ROHAntiAFK"
+ba.Parent = game:GetService("CoreGui")
+ba.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+ca.Parent = ba
+ca.AnchorPoint = Vector2.new(1, 0)
+ca.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+ca.BackgroundTransparency = 0.2
+ca.BorderSizePixel = 0
+ca.Position = UDim2.new(0.998, 0, 0, -55)
+ca.Size = UDim2.new(0, 160, 0, 58)
+ca.Active = true
+ca.Draggable = true
+
+da.Parent = ca
+da.CornerRadius = UDim.new(0, 7)
+
+ab.Parent = ca
+ab.BackgroundTransparency = 1
+ab.Position = UDim2.new(0, 9, 0, 5)
+ab.Size = UDim2.new(1, -30, 0, 20)
+ab.Font = Enum.Font.GothamBold
+ab.Text = "ROH's Anti AFK"
+ab.TextColor3 = Color3.fromRGB(255, 239, 170)
+ab.TextSize = 13
+ab.TextXAlignment = Enum.TextXAlignment.Left
+
+eb.Parent = ca
+eb.BackgroundColor3 = Color3.fromRGB(0, 220, 90)
+eb.BorderSizePixel = 0
+eb.Position = UDim2.new(1, -17, 0, 11)
+eb.Size = UDim2.new(0, 8, 0, 8)
+
+fb.Parent = eb
+fb.CornerRadius = UDim.new(1, 0)
+
+bb.Parent = ca
+bb.BackgroundTransparency = 1
+bb.Visible = false
+
+cb.Parent = ca
+cb.BackgroundTransparency = 1
+cb.Position = UDim2.new(0, 9, 0, 35)
+cb.Size = UDim2.new(1, -18, 0, 17)
+cb.Font = Enum.Font.Gotham
+cb.Text = "00:00:00"
+cb.TextColor3 = Color3.fromRGB(190, 190, 190)
+cb.TextSize = 10
+cb.TextXAlignment = Enum.TextXAlignment.Left
+
+menu.Parent = ca
+menu.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+menu.BackgroundTransparency = 0.08
+menu.BorderSizePixel = 0
+menu.Position = UDim2.new(0, 0, 1, 5)
+menu.Size = UDim2.new(1, 0, 0, 78)
+menu.Visible = false
+
+menuCorner.Parent = menu
+menuCorner.CornerRadius = UDim.new(0, 7)
+
+stopButton.Parent = menu
+stopButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+stopButton.BorderSizePixel = 0
+stopButton.Position = UDim2.new(0, 7, 0, 6)
+stopButton.Size = UDim2.new(1, -14, 0, 29)
+stopButton.Font = Enum.Font.GothamSemibold
+stopButton.Text = "작동중지"
+stopButton.TextColor3 = Color3.fromRGB(230, 230, 230)
+stopButton.TextSize = 11
+
+local stopCorner = Instance.new("UICorner")
+stopCorner.CornerRadius = UDim.new(0, 5)
+stopCorner.Parent = stopButton
+
+exitButton.Parent = menu
+exitButton.BackgroundColor3 = Color3.fromRGB(65, 25, 25)
+exitButton.BorderSizePixel = 0
+exitButton.Position = UDim2.new(0, 7, 0, 42)
+exitButton.Size = UDim2.new(1, -14, 0, 29)
+exitButton.Font = Enum.Font.GothamSemibold
+exitButton.Text = "종료"
+exitButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+exitButton.TextSize = 11
+
+local exitCorner = Instance.new("UICorner")
+exitCorner.CornerRadius = UDim.new(0, 5)
+exitCorner.Parent = exitButton
+
+local afkConnection = Players.LocalPlayer.Idled:Connect(function()
+    if alive and running then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+local inputConnection = UserInputService.InputBegan:Connect(function(input, processed)
+    if not alive then
+        return
+    end
+
+    if input.KeyCode == Enum.KeyCode.RightBracket and (UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)) then
+        menu.Visible = not menu.Visible
+    end
+end)
+
+local stopConnection = stopButton.MouseButton1Click:Connect(function()
+    if not alive then
+        return
+    end
+
+    running = not running
+
+    if running then
+        eb.BackgroundColor3 = Color3.fromRGB(0, 220, 90)
+        stopButton.Text = "작동중지"
+    else
+        eb.BackgroundColor3 = Color3.fromRGB(230, 50, 50)
+        stopButton.Text = "작동시작"
+    end
+end)
+
+local exitConnection
+
+exitConnection = exitButton.MouseButton1Click:Connect(function()
+    if not alive then
+        return
+    end
+
+    alive = false
+    running = false
+
+    afkConnection:Disconnect()
+    inputConnection:Disconnect()
+    stopConnection:Disconnect()
+    exitConnection:Disconnect()
+
+    ba:Destroy()
+end)
+
+task.spawn(function()
+    while alive and ba.Parent do
+        local elapsed = math.floor(tick() - startTime)
+        local hours = math.floor(elapsed / 3600)
+        local minutes = math.floor((elapsed % 3600) / 60)
+        local seconds = elapsed % 60
+
+        cb.Text = string.format("%02d:%02d:%02d", hours, minutes, seconds)
+
+        task.wait(1)
+    end
+end)
